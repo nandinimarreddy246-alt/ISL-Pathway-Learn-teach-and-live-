@@ -1,0 +1,6 @@
+{
+  "name": "ISL Pathway",
+  "description": "An AI-powered Indian Sign Language (ISL) learning platform with structured courses, progress tracking, and interactive study tools.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

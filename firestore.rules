@@ -1,0 +1,330 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global Safety Net: default deny everything
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Reusable Hardened Primitives
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidStudentProfile(data, userId) {
+      return data.keys().hasAll([
+        'uid',
+        'fullName',
+        'email',
+        'bio',
+        'learningTrack',
+        'dailyGoalMinutes',
+        'avatarColor',
+        'streakDays',
+        'lessonsCompleted',
+        'overallProgress',
+        'enrolledCourseIds',
+        'createdAt',
+        'updatedAt'
+      ])
+      && data.keys().hasOnly([
+        'uid',
+        'fullName',
+        'email',
+        'bio',
+        'learningTrack',
+        'dailyGoalMinutes',
+        'avatarColor',
+        'streakDays',
+        'lessonsCompleted',
+        'overallProgress',
+        'enrolledCourseIds',
+        'createdAt',
+        'updatedAt'
+      ])
+      && data.uid is string
+      && data.uid == userId
+      && isValidId(data.uid)
+      && data.fullName is string
+      && data.fullName.size() >= 2
+      && data.fullName.size() <= 80
+      && data.email is string
+      && data.email.size() >= 5
+      && data.email.size() <= 160
+      && data.email.matches('^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$')
+      && data.bio is string
+      && data.bio.size() <= 240
+      && data.learningTrack is string
+      && data.learningTrack in ['Beginner Foundations', 'Conversational ISL', 'Academic & Workplace']
+      && data.dailyGoalMinutes is int
+      && data.dailyGoalMinutes >= 5
+      && data.dailyGoalMinutes <= 180
+      && data.avatarColor is string
+      && data.avatarColor in ['violet', 'indigo', 'plum', 'amethyst']
+      && data.streakDays is int
+      && data.streakDays >= 0
+      && data.streakDays <= 3650
+      && data.lessonsCompleted is int
+      && data.lessonsCompleted >= 0
+      && data.lessonsCompleted <= 1000
+      && data.overallProgress is int
+      && data.overallProgress >= 0
+      && data.overallProgress <= 100
+      && data.enrolledCourseIds is list
+      && data.enrolledCourseIds.size() <= 10
+      && (data.enrolledCourseIds.size() == 0 || (data.enrolledCourseIds[0] is string && data.enrolledCourseIds[0].size() <= 64))
+      && data.createdAt is timestamp
+      && data.updatedAt is timestamp;
+    }
+
+    function isValidStudentActivity(data, userId) {
+      return data.keys().hasAll([
+        'userId',
+        'title',
+        'category',
+        'detail',
+        'createdAt'
+      ])
+      && data.keys().hasOnly([
+        'userId',
+        'title',
+        'category',
+        'detail',
+        'createdAt'
+      ])
+      && data.userId is string
+      && data.userId == userId
+      && isValidId(data.userId)
+      && data.title is string
+      && data.title.size() >= 2
+      && data.title.size() <= 120
+      && data.category is string
+      && data.category in ['course', 'assignment', 'quiz', 'tutor', 'profile']
+      && data.detail is string
+      && data.detail.size() <= 200
+      && data.createdAt is timestamp;
+    }
+
+    function isValidLessonProgress(data, userId, lessonId) {
+      return data.keys().hasAll([
+        'userId',
+        'lessonId',
+        'courseId',
+        'completedAt'
+      ])
+      && data.keys().hasOnly([
+        'userId',
+        'lessonId',
+        'courseId',
+        'completedAt'
+      ])
+      && data.userId is string
+      && data.userId == userId
+      && isValidId(data.userId)
+      && data.lessonId is string
+      && data.lessonId == lessonId
+      && data.lessonId.size() >= 2
+      && data.lessonId.size() <= 64
+      && isValidId(data.lessonId)
+      && data.courseId is string
+      && data.courseId.size() >= 2
+      && data.courseId.size() <= 64
+      && isValidId(data.courseId)
+      && data.completedAt is timestamp;
+    }
+
+    function isValidQuizAttempt(data, userId) {
+      return data.keys().hasAll([
+        'userId',
+        'quizId',
+        'quizTitle',
+        'correctCount',
+        'totalCount',
+        'scorePercent',
+        'completedAt'
+      ])
+      && data.keys().hasOnly([
+        'userId',
+        'quizId',
+        'quizTitle',
+        'correctCount',
+        'totalCount',
+        'scorePercent',
+        'completedAt'
+      ])
+      && data.userId is string
+      && data.userId == userId
+      && isValidId(data.userId)
+      && data.quizId is string
+      && data.quizId.size() >= 2
+      && data.quizId.size() <= 64
+      && isValidId(data.quizId)
+      && data.quizTitle is string
+      && data.quizTitle.size() >= 2
+      && data.quizTitle.size() <= 120
+      && data.correctCount is int
+      && data.correctCount >= 0
+      && data.correctCount <= 100
+      && data.totalCount is int
+      && data.totalCount >= 1
+      && data.totalCount <= 100
+      && data.correctCount <= data.totalCount
+      && data.scorePercent is int
+      && data.scorePercent >= 0
+      && data.scorePercent <= 100
+      && data.completedAt is timestamp;
+    }
+
+    function isValidAssignmentProgress(data, userId, assignmentId) {
+      return data.keys().hasAll([
+        'userId',
+        'assignmentId',
+        'status',
+        'reflectionNote',
+        'updatedAt'
+      ])
+      && data.keys().hasOnly([
+        'userId',
+        'assignmentId',
+        'status',
+        'reflectionNote',
+        'updatedAt'
+      ])
+      && data.userId is string
+      && data.userId == userId
+      && isValidId(data.userId)
+      && data.assignmentId is string
+      && data.assignmentId == assignmentId
+      && data.assignmentId.size() >= 2
+      && data.assignmentId.size() <= 64
+      && isValidId(data.assignmentId)
+      && data.status is string
+      && data.status in ['Pending', 'Completed']
+      && data.reflectionNote is string
+      && data.reflectionNote.size() <= 500
+      && data.updatedAt is timestamp;
+    }
+
+    // Private Student Profiles (PII Isolated to Owning Student)
+    match /users/{userId} {
+      allow get: if isValidId(userId) && isOwner(userId);
+      allow list: if false;
+      allow create: if isValidId(userId)
+        && isOwner(userId)
+        && isValidStudentProfile(incoming(), userId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(userId)
+        && isOwner(userId)
+        && isValidStudentProfile(incoming(), userId)
+        && incoming().uid == existing().uid
+        && incoming().email == existing().email
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          incoming().diff(existing()).affectedKeys().hasOnly(['fullName', 'bio', 'learningTrack', 'dailyGoalMinutes', 'avatarColor', 'updatedAt'])
+          || incoming().diff(existing()).affectedKeys().hasOnly(['enrolledCourseIds', 'lessonsCompleted', 'overallProgress', 'streakDays', 'updatedAt'])
+        );
+      allow delete: if false;
+
+      // Student Learning Activity Subcollection (Master Gate checks parent profile exists)
+      match /activities/{activityId} {
+        allow get: if isValidId(userId)
+          && isValidId(activityId)
+          && isOwner(userId);
+        allow list: if isValidId(userId)
+          && isOwner(userId)
+          && resource.data.userId == request.auth.uid;
+        allow create: if isValidId(userId)
+          && isValidId(activityId)
+          && isOwner(userId)
+          && isValidStudentActivity(incoming(), userId)
+          && incoming().createdAt == request.time
+          && exists(/databases/$(database)/documents/users/$(userId));
+        allow update: if false;
+        allow delete: if isValidId(userId)
+          && isValidId(activityId)
+          && isOwner(userId);
+      }
+
+      // Completed Lesson Records
+      match /lessonProgress/{lessonId} {
+        allow get: if isValidId(userId)
+          && isValidId(lessonId)
+          && isOwner(userId);
+        allow list: if isValidId(userId)
+          && isOwner(userId)
+          && resource.data.userId == request.auth.uid;
+        allow create: if isValidId(userId)
+          && isValidId(lessonId)
+          && isOwner(userId)
+          && isValidLessonProgress(incoming(), userId, lessonId)
+          && incoming().completedAt == request.time
+          && exists(/databases/$(database)/documents/users/$(userId));
+        allow update: if false;
+        allow delete: if isValidId(userId)
+          && isValidId(lessonId)
+          && isOwner(userId);
+      }
+
+      // Scored Quiz Attempts
+      match /quizAttempts/{attemptId} {
+        allow get: if isValidId(userId)
+          && isValidId(attemptId)
+          && isOwner(userId);
+        allow list: if isValidId(userId)
+          && isOwner(userId)
+          && resource.data.userId == request.auth.uid;
+        allow create: if isValidId(userId)
+          && isValidId(attemptId)
+          && isOwner(userId)
+          && isValidQuizAttempt(incoming(), userId)
+          && incoming().completedAt == request.time
+          && exists(/databases/$(database)/documents/users/$(userId));
+        allow update: if false;
+        allow delete: if false;
+      }
+
+      // Assignment Completion & Student Reflection Notes
+      match /assignmentProgress/{assignmentId} {
+        allow get: if isValidId(userId)
+          && isValidId(assignmentId)
+          && isOwner(userId);
+        allow list: if isValidId(userId)
+          && isOwner(userId)
+          && resource.data.userId == request.auth.uid;
+        allow create: if isValidId(userId)
+          && isValidId(assignmentId)
+          && isOwner(userId)
+          && isValidAssignmentProgress(incoming(), userId, assignmentId)
+          && incoming().updatedAt == request.time
+          && exists(/databases/$(database)/documents/users/$(userId));
+        allow update: if isValidId(userId)
+          && isValidId(assignmentId)
+          && isOwner(userId)
+          && isValidAssignmentProgress(incoming(), userId, assignmentId)
+          && incoming().userId == existing().userId
+          && incoming().assignmentId == existing().assignmentId
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'reflectionNote', 'updatedAt']);
+        allow delete: if false;
+      }
+    }
+  }
+}

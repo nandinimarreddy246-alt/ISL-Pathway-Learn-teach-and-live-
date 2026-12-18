@@ -1,0 +1,322 @@
+{
+  "entities": {
+    "StudentProfile": {
+      "title": "StudentProfile",
+      "description": "Private profile and learning summary for an enrolled ISL Pathway student.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "description": "Firebase Auth UID of the student.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "fullName": {
+          "type": "string",
+          "description": "Display name of the student.",
+          "minLength": 2,
+          "maxLength": 80
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "description": "Student account email address.",
+          "minLength": 5,
+          "maxLength": 160,
+          "pattern": "^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$"
+        },
+        "bio": {
+          "type": "string",
+          "description": "Short learning goal or personal bio.",
+          "minLength": 0,
+          "maxLength": 240
+        },
+        "learningTrack": {
+          "type": "string",
+          "description": "Selected ISL learning pathway track.",
+          "enum": [
+            "Beginner Foundations",
+            "Conversational ISL",
+            "Academic & Workplace"
+          ]
+        },
+        "dailyGoalMinutes": {
+          "type": "integer",
+          "description": "Target daily study duration in minutes."
+        },
+        "avatarColor": {
+          "type": "string",
+          "description": "Selected avatar accent palette.",
+          "enum": [
+            "violet",
+            "indigo",
+            "plum",
+            "amethyst"
+          ]
+        },
+        "streakDays": {
+          "type": "integer",
+          "description": "Consecutive daily learning streak count."
+        },
+        "lessonsCompleted": {
+          "type": "integer",
+          "description": "Total completed ISL lessons."
+        },
+        "overallProgress": {
+          "type": "integer",
+          "description": "Overall curriculum progress percentage (0-100)."
+        },
+        "enrolledCourseIds": {
+          "type": "array",
+          "description": "Bounded list of enrolled course category IDs (max 10)."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the student profile was created."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the student profile was last updated."
+        }
+      },
+      "required": [
+        "uid",
+        "fullName",
+        "email",
+        "bio",
+        "learningTrack",
+        "dailyGoalMinutes",
+        "avatarColor",
+        "streakDays",
+        "lessonsCompleted",
+        "overallProgress",
+        "enrolledCourseIds",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "StudentActivity": {
+      "title": "StudentActivity",
+      "description": "Individual recorded learning milestone or account event for a student.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "UID of the student who owns this activity entry.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "title": {
+          "type": "string",
+          "description": "Short activity title.",
+          "minLength": 2,
+          "maxLength": 120
+        },
+        "category": {
+          "type": "string",
+          "description": "Activity category.",
+          "enum": [
+            "course",
+            "assignment",
+            "quiz",
+            "tutor",
+            "profile"
+          ]
+        },
+        "detail": {
+          "type": "string",
+          "description": "Summary description of the activity.",
+          "minLength": 0,
+          "maxLength": 200
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the activity occurred."
+        }
+      },
+      "required": [
+        "userId",
+        "title",
+        "category",
+        "detail",
+        "createdAt"
+      ]
+    },
+    "LessonProgress": {
+      "title": "LessonProgress",
+      "description": "Tracks an individual completed ISL lesson for a student.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "UID of the owning student.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "lessonId": {
+          "type": "string",
+          "description": "Identifier of the completed lesson.",
+          "minLength": 2,
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "courseId": {
+          "type": "string",
+          "description": "Course category identifier.",
+          "minLength": 2,
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "completedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when lesson was completed."
+        }
+      },
+      "required": [
+        "userId",
+        "lessonId",
+        "courseId",
+        "completedAt"
+      ]
+    },
+    "QuizAttempt": {
+      "title": "QuizAttempt",
+      "description": "Records a student's scored quiz attempt.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "UID of the owning student.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "quizId": {
+          "type": "string",
+          "description": "Quiz identifier.",
+          "minLength": 2,
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "quizTitle": {
+          "type": "string",
+          "description": "Quiz title snapshot.",
+          "minLength": 2,
+          "maxLength": 120
+        },
+        "correctCount": {
+          "type": "integer",
+          "description": "Number of correct answers."
+        },
+        "totalCount": {
+          "type": "integer",
+          "description": "Total number of questions."
+        },
+        "scorePercent": {
+          "type": "integer",
+          "description": "Score percentage from 0 to 100."
+        },
+        "completedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the quiz was submitted."
+        }
+      },
+      "required": [
+        "userId",
+        "quizId",
+        "quizTitle",
+        "correctCount",
+        "totalCount",
+        "scorePercent",
+        "completedAt"
+      ]
+    },
+    "AssignmentProgress": {
+      "title": "AssignmentProgress",
+      "description": "Tracks a student's reflection note and completion status for an assignment.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "UID of the owning student.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "assignmentId": {
+          "type": "string",
+          "description": "Assignment identifier.",
+          "minLength": 2,
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "status": {
+          "type": "string",
+          "description": "Student's completion status for this assignment.",
+          "enum": [
+            "Pending",
+            "Completed"
+          ]
+        },
+        "reflectionNote": {
+          "type": "string",
+          "description": "Student's written reflection or practice note.",
+          "minLength": 0,
+          "maxLength": 500
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when assignment status was updated."
+        }
+      },
+      "required": [
+        "userId",
+        "assignmentId",
+        "status",
+        "reflectionNote",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": {
+        "$ref": "#/entities/StudentProfile"
+      },
+      "description": "Private student profile and learning progress document, readable and writable only by the owning student."
+    },
+    "/users/{userId}/activities/{activityId}": {
+      "schema": {
+        "$ref": "#/entities/StudentActivity"
+      },
+      "description": "Student learning activity log subcollection owned exclusively by the parent student."
+    },
+    "/users/{userId}/lessonProgress/{lessonId}": {
+      "schema": {
+        "$ref": "#/entities/LessonProgress"
+      },
+      "description": "Completed lesson records owned exclusively by the student."
+    },
+    "/users/{userId}/quizAttempts/{attemptId}": {
+      "schema": {
+        "$ref": "#/entities/QuizAttempt"
+      },
+      "description": "Scored quiz attempts owned exclusively by the student."
+    },
+    "/users/{userId}/assignmentProgress/{assignmentId}": {
+      "schema": {
+        "$ref": "#/entities/AssignmentProgress"
+      },
+      "description": "Assignment completion and reflection notes owned exclusively by the student."
+    }
+  }
+}
